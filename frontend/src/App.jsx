@@ -89,7 +89,23 @@ function App() {
         setFeedback({ type: 'success', text: result.message })
       }
     } catch (error) {
-      setFeedback({ type: 'error', text: error.message })
+      if (error.message === 'Verifica tu correo electrónico antes de iniciar sesión') {
+        setVerifyEmail(loginForm.email.trim())
+        setVerificationCode('')
+        setScreen('verify')
+        setFeedback({
+          type: 'error',
+          text: 'Verifica tu correo para acceder. Puedes reenviar el código desde aquí.',
+        })
+      } else {
+        setFeedback({
+          type: 'error',
+          text:
+            error.message === 'Credenciales incorrectas'
+              ? 'Correo o contraseña incorrectos. Si olvidaste tu contraseña, solicita un enlace de recuperación.'
+              : error.message,
+        })
+      }
     } finally {
       setBusy(false)
     }
@@ -186,12 +202,18 @@ function App() {
           method: 'POST',
           body: { token: resetToken, newPassword },
         }),
-      () => {
+      (result) => {
         setNewPassword('')
         setConfirmPassword('')
         clearSession()
         window.history.replaceState({}, '', window.location.pathname)
-        setScreen('login')
+        if (!result.isEmailVerified) {
+          setVerifyEmail(result.email)
+          setVerificationCode('')
+          setScreen('verify')
+        } else {
+          setScreen('login')
+        }
       },
     )
   }

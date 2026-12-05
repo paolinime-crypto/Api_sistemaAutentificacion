@@ -6,7 +6,7 @@ Base URL local: `http://localhost:3000/api`
 
 Copia `.env.example` a `.env` y configura MongoDB, un `JWT_SECRET` aleatorio y las credenciales de correo de Gmail (contraseña de aplicación). Inicia la API con `npm run dev` y ejecuta las pruebas con `npm test`.
 
-Para despliegues de producción, establece `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET` de al menos 32 caracteres, `CLIENT_URL` y las credenciales SMTP. `CLIENT_URL` admite varios orígenes separados por comas. La API valida estas variables al iniciar y se mantiene detrás de HTTPS, con el servidor frontend sirviendo el mismo origen permitido.
+Para despliegues de producción, establece `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET` de al menos 32 caracteres, `CLIENT_URL`, `FRONTEND_URL` y las credenciales SMTP. `CLIENT_URL` admite los orígenes permitidos separados por comas; `FRONTEND_URL` debe ser una sola URL pública del frontend, usada para crear enlaces de recuperación. En Render, usa la URL HTTPS del servicio frontend (no `localhost`). La API valida estas variables al iniciar y se mantiene detrás de HTTPS.
 
 ## SMTP
 

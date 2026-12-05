@@ -54,7 +54,7 @@ export const requestPasswordReset = async (req, res) => {
     // Crear enlace de recuperación
     const resetUrl = new URL(
       `/reset-password?token=${encodeURIComponent(resetToken)}`,
-      process.env.CLIENT_URL
+      process.env.FRONTEND_URL || process.env.CLIENT_URL
     ).toString();
 
     try {
@@ -152,7 +152,11 @@ export const resetPassword = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Contraseña actualizada correctamente. Inicia sesión nuevamente",
+      message: user.isEmailVerified
+        ? "Contraseña actualizada correctamente. Inicia sesión nuevamente."
+        : "Contraseña actualizada. Verifica tu correo antes de iniciar sesión.",
+      email: user.email,
+      isEmailVerified: user.isEmailVerified,
     });
   } catch (error) {
     console.error("Error al cambiar contraseña:", error);
