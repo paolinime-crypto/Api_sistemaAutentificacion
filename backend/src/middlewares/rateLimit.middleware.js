@@ -18,11 +18,3 @@ export const loginLimiter = createLimiter(
   10,
   "Demasiados intentos de inicio de sesión. Inténtalo más tarde."
 );
-export const verificationLimiter = createLimiter(
-  5,
-  "Demasiadas solicitudes de verificación. Inténtalo más tarde."
-);
-export const passwordResetLimiter = createLimiter(
-  5,
-  "Demasiadas solicitudes de recuperación. Inténtalo más tarde."
-);

@@ -49,15 +49,28 @@ test("auth endpoints reject malformed input without a database", async () => {
   const cases = [
     ["/auth/register", "POST", {}],
     ["/auth/login", "POST", {}],
-    ["/auth/verify-email", "POST", {}],
-    ["/password/forgot-password", "POST", {}],
-    ["/password/reset-password", "POST", {}],
   ];
 
   for (const [path, method, body] of cases) {
     const response = await requestJson(path, method, body);
 
     assert.equal(response.status, 400, `${method} ${path}`);
+    assert.equal(response.body.success, false);
+  }
+});
+
+test("email verification and password recovery endpoints are unavailable", async () => {
+  const paths = [
+    "/auth/verify-email",
+    "/auth/resend-verification",
+    "/password/forgot-password",
+    "/password/reset-password",
+  ];
+
+  for (const path of paths) {
+    const response = await requestJson(path, "POST", {});
+
+    assert.equal(response.status, 404, `POST ${path}`);
     assert.equal(response.body.success, false);
   }
 });

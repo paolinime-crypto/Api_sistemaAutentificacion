@@ -16,13 +16,11 @@ function Field({ label, ...props }) {
 }
 
 function App() {
-  const resetToken = new URLSearchParams(window.location.search).get('token')
-  const initialToken = resetToken ? null : 'cookie-session'
-  const [screen, setScreen] = useState(resetToken ? 'reset' : 'login')
-  const [token, setToken] = useState(initialToken)
+  const [screen, setScreen] = useState('login')
+  const [token, setToken] = useState('cookie-session')
   const [user, setUser] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [loadingProfile, setLoadingProfile] = useState(Boolean(initialToken))
+  const [loadingProfile, setLoadingProfile] = useState(true)
   const [feedback, setFeedback] = useState(null)
   const [loginForm, setLoginForm] = useState({ email: '', password: '' })
   const [registerForm, setRegisterForm] = useState({
@@ -30,11 +28,6 @@ function App() {
     email: '',
     password: '',
   })
-  const [verifyEmail, setVerifyEmail] = useState('')
-  const [verificationCode, setVerificationCode] = useState('')
-  const [forgotEmail, setForgotEmail] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
   const [profileForm, setProfileForm] = useState({ name: '', email: '' })
   const [avatarUrl, setAvatarUrl] = useState('')
   const [passwordForm, setPasswordForm] = useState({
@@ -89,23 +82,13 @@ function App() {
         setFeedback({ type: 'success', text: result.message })
       }
     } catch (error) {
-      if (error.message === 'Verifica tu correo electrónico antes de iniciar sesión') {
-        setVerifyEmail(loginForm.email.trim())
-        setVerificationCode('')
-        setScreen('verify')
-        setFeedback({
-          type: 'error',
-          text: 'Verifica tu correo para acceder. Puedes reenviar el código desde aquí.',
-        })
-      } else {
-        setFeedback({
-          type: 'error',
-          text:
-            error.message === 'Credenciales incorrectas'
-              ? 'Correo o contraseña incorrectos. Si olvidaste tu contraseña, solicita un enlace de recuperación.'
-              : error.message,
-        })
-      }
+      setFeedback({
+        type: 'error',
+        text:
+          error.message === 'Credenciales incorrectas'
+            ? 'Correo o contraseña incorrectos.'
+            : error.message,
+      })
     } finally {
       setBusy(false)
     }
@@ -147,73 +130,13 @@ function App() {
           method: 'POST',
           body: registerForm,
         }),
-      () => {
-        setVerifyEmail(registerForm.email.trim())
-        setVerificationCode('')
-        setScreen('verify')
-      },
-    )
-  }
-
-  const handleVerify = (event) => {
-    event.preventDefault()
-    runAction(
-      () =>
-        apiRequest('/auth/verify-email', {
-          method: 'POST',
-          body: { email: verifyEmail, code: verificationCode },
-        }),
-      () => {
-        setLoginForm((current) => ({ ...current, email: verifyEmail }))
-        setScreen('login')
-      },
-    )
-  }
-
-  const handleResendVerification = () => {
-    runAction(() =>
-      apiRequest('/auth/resend-verification', {
-        method: 'POST',
-        body: { email: verifyEmail },
-      }),
-    )
-  }
-
-  const handleForgotPassword = (event) => {
-    event.preventDefault()
-    runAction(() =>
-      apiRequest('/password/forgot-password', {
-        method: 'POST',
-        body: { email: forgotEmail },
-      }),
-    )
-  }
-
-  const handleResetPassword = (event) => {
-    event.preventDefault()
-    if (newPassword !== confirmPassword) {
-      setFeedback({ type: 'error', text: 'Las contraseñas no coinciden.' })
-      return
-    }
-
-    runAction(
-      () =>
-        apiRequest('/password/reset-password', {
-          method: 'POST',
-          body: { token: resetToken, newPassword },
-        }),
       (result) => {
-        setNewPassword('')
-        setConfirmPassword('')
-        clearSession()
-        window.history.replaceState({}, '', window.location.pathname)
-        if (!result.isEmailVerified) {
-          setVerifyEmail(result.email)
-          setVerificationCode('')
-          setScreen('verify')
-        } else {
-          setScreen('login')
-        }
+        setLoginForm((current) => ({
+          ...current,
+          email: result.user.email,
+        }))
+        setRegisterForm({ name: '', email: '', password: '' })
+        setScreen('login')
       },
     )
   }
@@ -234,11 +157,6 @@ function App() {
           email: result.user.email,
         })
         setAvatarUrl(result.user.avatarUrl || '')
-        if (!result.user.isEmailVerified) {
-          setVerifyEmail(result.user.email)
-          clearSession()
-          setScreen('verify')
-        }
       },
     )
   }
@@ -447,7 +365,9 @@ function App() {
           <div className="auth-content">
             <p className="eyebrow">Crear cuenta</p>
             <h1>Empieza de forma segura</h1>
-            <p className="muted">Te enviaremos un código para verificar tu correo.</p>
+            <p className="muted">
+              Crea tu cuenta con correo y contraseña para iniciar sesión.
+            </p>
             <form className="form-stack" onSubmit={handleRegister}>
               <Field
                 label="Nombre completo"
@@ -505,127 +425,6 @@ function App() {
               </button>
             </p>
           </div>
-        ) : screen === 'verify' ? (
-          <div className="auth-content">
-            <p className="eyebrow">Verificación de correo</p>
-            <h1>Confirma tu dirección</h1>
-            <p className="muted">
-              Ingresa el código de seis dígitos enviado a tu correo.
-            </p>
-            <form className="form-stack" onSubmit={handleVerify}>
-              <Field
-                label="Correo electrónico"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={verifyEmail}
-                onChange={(event) => setVerifyEmail(event.target.value)}
-              />
-              <Field
-                label="Código de verificación"
-                name="code"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                minLength={6}
-                maxLength={6}
-                autoComplete="one-time-code"
-                required
-                value={verificationCode}
-                onChange={(event) =>
-                  setVerificationCode(event.target.value.replace(/\D/g, ''))
-                }
-              />
-              <button className="button button-primary" disabled={busy}>
-                {busy ? 'Verificando…' : 'Verificar correo'}
-              </button>
-            </form>
-            <div className="switch-copy">
-              <button
-                className="text-button"
-                type="button"
-                disabled={busy}
-                onClick={handleResendVerification}
-              >
-                Reenviar código
-              </button>
-              <span aria-hidden="true"> · </span>
-              <button className="text-button" onClick={() => showScreen('login')}>
-                Volver a iniciar sesión
-              </button>
-            </div>
-          </div>
-        ) : screen === 'forgot' ? (
-          <div className="auth-content">
-            <p className="eyebrow">Recuperación de acceso</p>
-            <h1>¿Olvidaste tu contraseña?</h1>
-            <p className="muted">
-              Enviaremos un enlace temporal si el correo está registrado.
-            </p>
-            <form className="form-stack" onSubmit={handleForgotPassword}>
-              <Field
-                label="Correo electrónico"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={forgotEmail}
-                onChange={(event) => setForgotEmail(event.target.value)}
-              />
-              <button className="button button-primary" disabled={busy}>
-                {busy ? 'Enviando…' : 'Enviar enlace'}
-              </button>
-            </form>
-            <p className="switch-copy">
-              <button className="text-button" onClick={() => showScreen('login')}>
-                Volver a iniciar sesión
-              </button>
-            </p>
-          </div>
-        ) : screen === 'reset' ? (
-          <div className="auth-content">
-            <p className="eyebrow">Nueva contraseña</p>
-            <h1>Recupera tu cuenta</h1>
-            <p className="muted">El enlace es temporal y solo puede utilizarse una vez.</p>
-            {resetToken ? (
-              <form className="form-stack" onSubmit={handleResetPassword}>
-                <Field
-                  label="Nueva contraseña"
-                  name="newPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={8}
-                  maxLength={72}
-                  required
-                  value={newPassword}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                />
-                <Field
-                  label="Confirmar contraseña"
-                  name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={8}
-                  maxLength={72}
-                  required
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                />
-                <button className="button button-primary" disabled={busy}>
-                  {busy ? 'Actualizando…' : 'Guardar contraseña'}
-                </button>
-              </form>
-            ) : (
-              <p className="inline-error">
-                El enlace no contiene un token. Solicita uno nuevo.
-              </p>
-            )}
-            <p className="switch-copy">
-              <button className="text-button" onClick={() => showScreen('forgot')}>
-                Solicitar otro enlace
-              </button>
-            </p>
-          </div>
         ) : (
           <div className="auth-content">
             <p className="eyebrow">Bienvenido</p>
@@ -660,18 +459,6 @@ function App() {
                   }))
                 }
               />
-              <div className="forgot-row">
-                <button
-                  className="text-button"
-                  type="button"
-                  onClick={() => {
-                    setForgotEmail(loginForm.email)
-                    showScreen('forgot')
-                  }}
-                >
-                  ¿Olvidaste tu contraseña?
-                </button>
-              </div>
               <button className="button button-primary" disabled={busy}>
                 {busy ? 'Ingresando…' : 'Iniciar sesión'}
               </button>
@@ -680,17 +467,6 @@ function App() {
               ¿Aún no tienes cuenta?{' '}
               <button className="text-button" onClick={() => showScreen('register')}>
                 Regístrate
-              </button>
-            </p>
-            <p className="switch-copy verification-link">
-              <button
-                className="text-button"
-                onClick={() => {
-                  setVerifyEmail(loginForm.email)
-                  showScreen('verify')
-                }}
-              >
-                Verificar mi correo
               </button>
             </p>
           </div>

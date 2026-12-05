@@ -24,11 +24,6 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-export const verifyEmailSchema = z.object({
-  email: z.string().trim().email().transform((value) => value.toLowerCase()),
-  code: z.string().regex(/^\d{6}$/),
-});
-
 export const profileUpdateSchema = z
   .object({
     name: z.string().trim().min(3).max(100).optional(),
@@ -51,12 +46,3 @@ export const changePasswordSchema = z
     newPassword: z.string().min(8).max(72),
   })
   .refine((value) => value.currentPassword !== value.newPassword);
-
-export const forgotPasswordSchema = z.object({
-  email: z.string().trim().email().transform((value) => value.toLowerCase()),
-});
-
-export const resetPasswordSchema = z.object({
-  token: z.string().regex(/^[a-f0-9]{64}$/i),
-  newPassword: z.string().min(8).max(72),
-});

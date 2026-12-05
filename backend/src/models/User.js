@@ -34,12 +34,6 @@ const userSchema = new mongoose.Schema(
       default: "user",
     },
 
-    // Verificación del correo
-    isEmailVerified: {
-      type: Boolean,
-      default: false,
-    },
-
     avatarUrl: {
       type: String,
       default: null,

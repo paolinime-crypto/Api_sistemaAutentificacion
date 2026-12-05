@@ -4,53 +4,110 @@ import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 
+import app from "../src/app.js";
 import User from "../src/models/User.js";
-import Session from "../src/models/Session.js";
-import PasswordReset from "../src/models/PasswordReset.js";
-import { hashToken } from "../src/utils/token.js";
+
+process.env.JWT_SECRET = "integration-test-secret-that-is-at-least-32-characters";
 
 let mongo;
+let server;
+let baseUrl;
 
 before(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri("auth-integration"));
+  server = app.listen(0);
+  await new Promise((resolve) => server.once("listening", resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}/api`;
 });
 
 after(async () => {
+  if (server) {
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
   await mongoose.disconnect();
   if (mongo) await mongo.stop();
 });
 
-test("creates a verified user and revokes all password-reset sessions", async () => {
-  const password = await bcrypt.hash("InitialPassword123!", 12);
-  const user = await User.create({
+const requestJson = async (path, method = "GET", body, token) => {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: {
+      ...(body ? { "content-type": "application/json" } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+
+  return {
+    status: response.status,
+    body: await response.json(),
+  };
+};
+
+test("a new account can log in and update its email without verification", async () => {
+  const registration = await requestJson("/auth/register", "POST", {
     name: "Usuario Integración",
     email: "integration@example.test",
-    password,
-    isEmailVerified: true,
+    password: "InitialPassword123!",
   });
 
-  const session = await Session.create({
-    user: user._id,
-    tokenHash: hashToken("integration-token"),
-    expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+  assert.equal(registration.status, 201);
+  assert.equal(registration.body.success, true);
+  assert.equal(registration.body.user.email, "integration@example.test");
+  assert.equal("isEmailVerified" in registration.body.user, false);
+
+  const login = await requestJson("/auth/login", "POST", {
+    email: "integration@example.test",
+    password: "InitialPassword123!",
   });
 
-  await PasswordReset.create({
-    user: user._id,
-    tokenHash: hashToken("reset-token"),
-    expiresAt: new Date(Date.now() + 15 * 60 * 1000),
-  });
+  assert.equal(login.status, 200);
+  assert.equal(login.body.success, true);
+  assert.equal(login.body.user.email, "integration@example.test");
 
-  await Session.updateMany(
-    { user: user._id, revokedAt: null },
-    { revokedAt: new Date() }
+  const profileUpdate = await requestJson(
+    "/users/profile",
+    "PATCH",
+    { email: "updated@example.test" },
+    login.body.token
   );
+  assert.equal(profileUpdate.status, 200);
+  assert.equal(profileUpdate.body.user.email, "updated@example.test");
 
-  const updatedSession = await Session.findById(session._id);
-  const resetCount = await PasswordReset.countDocuments({ user: user._id });
+  const updatedProfile = await requestJson(
+    "/users/profile",
+    "GET",
+    undefined,
+    login.body.token
+  );
+  assert.equal(updatedProfile.status, 200);
+  assert.equal(updatedProfile.body.user.email, "updated@example.test");
+});
 
-  assert.equal(updatedSession.revokedAt instanceof Date, true);
-  assert.equal(resetCount, 1);
-  assert.equal(await bcrypt.compare("InitialPassword123!", user.password), true);
+test("an existing account marked unverified can still log in", async () => {
+  const password = await bcrypt.hash("LegacyPassword123!", 12);
+  await User.collection.insertOne({
+    name: "Usuario Anterior",
+    email: "legacy@example.test",
+    password,
+    role: "user",
+    isActive: true,
+    failedLoginAttempts: 0,
+    lockUntil: null,
+    isEmailVerified: false,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+
+  const login = await requestJson("/auth/login", "POST", {
+    email: "legacy@example.test",
+    password: "LegacyPassword123!",
+  });
+
+  assert.equal(login.status, 200);
+  assert.equal(login.body.success, true);
+  assert.equal(login.body.user.email, "legacy@example.test");
 });

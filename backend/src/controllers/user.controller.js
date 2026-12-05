@@ -6,7 +6,6 @@ import {
   changePasswordSchema,
   profileUpdateSchema,
 } from "../validators/auth.validator.js";
-import { sendVerificationCode } from "../services/emailVerification.js";
 
 export const getProfile = async (req, res) => {
   try {
@@ -26,7 +25,6 @@ export const getProfile = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        isEmailVerified: user.isEmailVerified,
         avatarUrl: user.avatarUrl,
       },
     });
@@ -73,7 +71,6 @@ export const updateProfile = async (req, res) => {
       }
 
       user.email = email;
-      user.isEmailVerified = false;
     }
 
     if (name !== undefined) user.name = name;
@@ -81,32 +78,23 @@ export const updateProfile = async (req, res) => {
 
     if (emailChanged) {
       await Session.updateMany(
-        { user: user._id, revokedAt: null },
+        {
+          user: user._id,
+          revokedAt: null,
+          _id: { $ne: req.user.sessionId },
+        },
         { revokedAt: new Date() }
       );
-      try {
-        await sendVerificationCode(user);
-      } catch (error) {
-        console.error("Error al enviar verificación al nuevo correo:", error);
-        return res.status(503).json({
-          success: false,
-          message:
-            "Perfil actualizado, pero no se pudo enviar el código. Solicita uno nuevo.",
-        });
-      }
     }
 
     return res.status(200).json({
       success: true,
-      message: emailChanged
-        ? "Perfil actualizado. Verifica tu nuevo correo antes de volver a iniciar sesión."
-        : "Perfil actualizado correctamente",
+      message: "Perfil actualizado correctamente",
       user: {
         id: user._id,
         name: user.name,
         email: user.email,
         role: user.role,
-        isEmailVerified: user.isEmailVerified,
         avatarUrl: user.avatarUrl,
       },
     });

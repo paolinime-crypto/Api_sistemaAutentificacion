@@ -6,10 +6,3 @@ export const hashToken = (token) => {
     .update(token)
     .digest("hex");
 };
-
-export const hashVerificationCode = (code) => {
-  return crypto
-    .createHmac("sha256", process.env.JWT_SECRET)
-    .update(code)
-    .digest("hex");
-};

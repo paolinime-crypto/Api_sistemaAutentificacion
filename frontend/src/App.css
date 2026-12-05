@@ -207,21 +207,11 @@
   opacity: 0.6;
 }
 
-.forgot-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: -7px;
-}
-
 .switch-copy {
   margin: 23px 0 0;
   color: #71808e;
   font-size: 12px;
   text-align: center;
-}
-
-.verification-link {
-  margin-top: 12px;
 }
 
 .feedback {
@@ -237,17 +227,9 @@
   background: #eaf5f0;
 }
 
-.feedback-error,
-.inline-error {
+.feedback-error {
   color: #9a3030;
   background: #fff0ef;
-}
-
-.inline-error {
-  margin: 22px 0 0;
-  padding: 12px;
-  border-radius: 8px;
-  font-size: 13px;
 }
 
 .site-footer {

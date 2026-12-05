@@ -8,7 +8,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import userRoutes from "./routes/user.routes.js";
 import authRoutes from "./routes/auth.routes.js";
-import passwordRoutes from "./routes/password.routes.js";
 
 const app = express();
 if (process.env.NODE_ENV === "production") {
@@ -101,7 +100,6 @@ app.get("/api/ready", (req, res) => {
 // Rutas de autenticación
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
-app.use("/api/password", passwordRoutes);
 
 if (process.env.NODE_ENV === "production" && existsSync(frontendIndexPath)) {
   app.use(express.static(frontendDistPath));

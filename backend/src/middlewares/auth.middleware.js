@@ -25,19 +25,12 @@ export const authenticate = async (req, res, next) => {
       user: decoded.id,
       revokedAt: null,
       expiresAt: { $gt: new Date() },
-    }).populate("user", "isActive isEmailVerified role");
+    }).populate("user", "isActive role");
 
     if (!session || !session.user || !session.user.isActive) {
       return res.status(401).json({
         success: false,
         message: "Sesión inválida o cerrada",
-      });
-    }
-
-    if (!session.user.isEmailVerified) {
-      return res.status(403).json({
-        success: false,
-        message: "Verifica tu correo electrónico para continuar",
       });
     }
 

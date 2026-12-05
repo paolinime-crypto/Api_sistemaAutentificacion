@@ -21,16 +21,3 @@ services:
           name: sistema-autenticacion-paolinime
           type: web
           envVarKey: RENDER_EXTERNAL_URL
-      - key: FRONTEND_URL
-        fromService:
-          name: sistema-autenticacion-paolinime
-          type: web
-          envVarKey: RENDER_EXTERNAL_URL
-      - key: EMAIL_USER
-        value: paolinime@gmail.com
-      - key: GMAIL_OAUTH_CLIENT_ID
-        sync: false
-      - key: GMAIL_OAUTH_CLIENT_SECRET
-        sync: false
-      - key: GMAIL_OAUTH_REFRESH_TOKEN
-        sync: false

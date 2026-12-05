@@ -1,6 +1,8 @@
 # Cliente de autenticación
 
-Interfaz React para registro, verificación de correo, inicio de sesión, perfil y recuperación de contraseña.
+Interfaz React para registro, inicio de sesión y administración del perfil.
+
+El acceso usa email y contraseña sin verificación por correo. La recuperación por email no está disponible; la contraseña puede cambiarse desde el perfil mientras la sesión esté activa.
 
 ## Desarrollo
 
