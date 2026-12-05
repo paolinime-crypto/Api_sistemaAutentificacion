@@ -1,11 +1,34 @@
 export const validateEnv = () => {
   const required = ["MONGODB_URI", "JWT_SECRET", "CLIENT_URL"];
+  const gmailOAuthVariables = [
+    "GMAIL_OAUTH_CLIENT_ID",
+    "GMAIL_OAUTH_CLIENT_SECRET",
+    "GMAIL_OAUTH_REFRESH_TOKEN",
+  ];
+  const hasGmailOAuth = gmailOAuthVariables.every((name) =>
+    process.env[name]?.trim()
+  );
+  const hasPartialGmailOAuth =
+    gmailOAuthVariables.some((name) => process.env[name]?.trim()) &&
+    !hasGmailOAuth;
 
   if (process.env.NODE_ENV === "production") {
     required.push("FRONTEND_URL");
-    if (!process.env.SMTP_HOST && (!process.env.EMAIL_USER || !process.env.EMAIL_APP_PASSWORD)) {
+    required.push("EMAIL_USER");
+
+    if (hasPartialGmailOAuth) {
       throw new Error(
-        "Configura SMTP_HOST o EMAIL_USER junto con EMAIL_APP_PASSWORD"
+        "Configura GMAIL_OAUTH_CLIENT_ID, GMAIL_OAUTH_CLIENT_SECRET y GMAIL_OAUTH_REFRESH_TOKEN"
+      );
+    }
+
+    if (
+      !hasGmailOAuth &&
+      !process.env.SMTP_HOST &&
+      !process.env.EMAIL_APP_PASSWORD
+    ) {
+      throw new Error(
+        "Configura Gmail API OAuth o SMTP_HOST/EMAIL_APP_PASSWORD para enviar correo"
       );
     }
   }
