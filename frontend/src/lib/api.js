@@ -9,12 +9,10 @@ export async function apiRequest(
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
-      credentials: 'include',
+      credentials: 'omit',
       headers: {
         ...(body ? { 'Content-Type': 'application/json' } : {}),
-        ...(token && token !== 'cookie-session'
-          ? { Authorization: `Bearer ${token}` }
-          : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     })

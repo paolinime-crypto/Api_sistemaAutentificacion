@@ -12,4 +12,10 @@ El acceso usa email y contraseña sin verificación por correo. La recuperación
 
 El backend debe permitir el origen del cliente mediante `CLIENT_URL` (por defecto `http://localhost:5173`). Para comprobar cambios ejecuta `npm run lint` y `npm run build`.
 
-La aplicación usa una cookie `HttpOnly` para sesiones. En producción se marca como `Secure` y `SameSite=Strict`; no guardes el JWT en almacenamiento del navegador.
+La interfaz guarda el JWT en `sessionStorage` y lo envía como token Bearer para poder comunicarse con la API de Render desde GitHub Pages. El token se borra al cerrar sesión y al cerrar la pestaña; al estar disponible para JavaScript, esta opción ofrece menos protección frente a XSS que una cookie `HttpOnly`.
+
+## GitHub Pages
+
+El workflow de despliegue publica el frontend en `https://paolinime-crypto.github.io/Api_sistemaAutentificacion/` al hacer push a `main`. En GitHub, habilita **Settings → Pages → Build and deployment → GitHub Actions**. La URL pública de la API se configura en el workflow y `render.yaml` permite el origen de Pages junto con el frontend que aún sirve Render.
+
+La API debe estar activa en Render y permitir el origen `https://paolinime-crypto.github.io` mediante `CLIENT_URL`.

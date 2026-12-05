@@ -3,6 +3,7 @@ import { apiRequest } from './lib/api.js'
 import './App.css'
 
 const currentYear = new Date().getFullYear()
+const sessionTokenKey = 'authToken'
 
 function Field({ label, ...props }) {
   const id = useId()
@@ -17,10 +18,14 @@ function Field({ label, ...props }) {
 
 function App() {
   const [screen, setScreen] = useState('login')
-  const [token, setToken] = useState('cookie-session')
+  const [token, setToken] = useState(() =>
+    sessionStorage.getItem(sessionTokenKey),
+  )
   const [user, setUser] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [loadingProfile, setLoadingProfile] = useState(true)
+  const [loadingProfile, setLoadingProfile] = useState(() =>
+    Boolean(sessionStorage.getItem(sessionTokenKey)),
+  )
   const [feedback, setFeedback] = useState(null)
   const [loginForm, setLoginForm] = useState({ email: '', password: '' })
   const [registerForm, setRegisterForm] = useState({
@@ -49,6 +54,7 @@ function App() {
       .catch((error) => {
         if (!active) return
         setToken(null)
+        sessionStorage.removeItem(sessionTokenKey)
         setUser(null)
         if (
           error.message === 'Token no proporcionado' ||
@@ -96,6 +102,7 @@ function App() {
 
   const clearSession = () => {
     setToken(null)
+    sessionStorage.removeItem(sessionTokenKey)
     setUser(null)
   }
 
@@ -112,7 +119,8 @@ function App() {
           method: 'POST',
           body: loginForm,
         })
-        setToken('cookie-session')
+        sessionStorage.setItem(sessionTokenKey, result.token)
+        setToken(result.token)
         setUser(result.user)
         setProfileForm({ name: result.user.name, email: result.user.email })
         setAvatarUrl(result.user.avatarUrl || '')
