@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: sistema-autenticacion-paolinime
+    runtime: docker
+    plan: free
+    region: ohio
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        fromService:
+          name: sistema-autenticacion-paolinime
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: FRONTEND_URL
+        fromService:
+          name: sistema-autenticacion-paolinime
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: EMAIL_USER
+        value: paolinime@gmail.com
+      - key: EMAIL_APP_PASSWORD
+        sync: false

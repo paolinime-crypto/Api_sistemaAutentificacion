@@ -24,6 +24,19 @@ Desde la raíz del proyecto:
 6. Consulta `http://localhost:8080/api/health` y `http://localhost:8080/api/ready`.
 7. Abre `http://localhost:8025` para ver correos de Mailpit.
 
+## Render y MongoDB Atlas
+
+El archivo `render.yaml` configura un servicio web de Render que construye el frontend y el backend desde el Dockerfile de la raíz, y los sirve bajo el mismo origen. Para desplegar:
+
+1. Crea un cluster de MongoDB Atlas y un usuario de base de datos con acceso solo a la base `sistema_autenticacion`.
+2. Configura el acceso de red de Atlas para permitir conexiones desde Render. Los servicios gratuitos de Render no tienen IP de salida fija; para producción, usa una opción de red con IP de salida estática o evalúa el riesgo de permitir todas las IP (`0.0.0.0/0`) y limita estrictamente el usuario de base de datos.
+3. En Render, crea un Blueprint desde este repositorio y acepta los valores solicitados para `MONGODB_URI` y `EMAIL_APP_PASSWORD` usando el panel seguro. No los agregues al repositorio.
+4. Copia la URI de conexión de Atlas como `MONGODB_URI`; usa una contraseña del usuario de base de datos con caracteres URL-encoded si hace falta.
+5. `CLIENT_URL` y `FRONTEND_URL` usan la URL externa de Render del propio servicio.
+6. Espera a que el despliegue pase el chequeo `/api/ready` y prueba el registro, la verificación y la recuperación de contraseña en la URL de Render.
+
+El plan gratuito de Render puede suspender el servicio cuando está inactivo y tardar en responder al primer acceso. El despliegue no copia automáticamente datos desde la base local; migra solo los datos que decidas conservar, con un respaldo antes de importarlos.
+
 ## Endpoints
 
 | Método | Ruta | Acceso | Función |

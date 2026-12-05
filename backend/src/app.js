@@ -3,11 +3,19 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import userRoutes from "./routes/user.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import passwordRoutes from "./routes/password.routes.js";
 
 const app = express();
+const frontendDistPath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../frontend/dist"
+);
+const frontendIndexPath = path.join(frontendDistPath, "index.html");
 
 app.use(
   helmet({
@@ -90,6 +98,23 @@ app.get("/api/ready", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/password", passwordRoutes);
+
+if (process.env.NODE_ENV === "production" && existsSync(frontendIndexPath)) {
+  app.use(express.static(frontendDistPath));
+  app.use((req, res, next) => {
+    if (
+      req.method !== "GET" ||
+      req.path === "/api" ||
+      req.path.startsWith("/api/")
+    ) {
+      return next();
+    }
+
+    return res.sendFile(frontendIndexPath, (error) => {
+      if (error) next(error);
+    });
+  });
+}
 
 app.use((req, res) => {
   res.status(404).json({
