@@ -39,6 +39,12 @@ test("health endpoint reports API status", async () => {
   assert.equal(response.body.success, true);
 });
 
+test("trusts only the nearest proxy in production", {
+  skip: process.env.NODE_ENV !== "production",
+}, () => {
+  assert.equal(app.get("trust proxy"), 1);
+});
+
 test("auth endpoints reject malformed input without a database", async () => {
   const cases = [
     ["/auth/register", "POST", {}],

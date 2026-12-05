@@ -11,6 +11,10 @@ import authRoutes from "./routes/auth.routes.js";
 import passwordRoutes from "./routes/password.routes.js";
 
 const app = express();
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
+
 const frontendDistPath = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../frontend/dist"
